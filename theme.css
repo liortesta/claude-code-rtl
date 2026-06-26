@@ -1,0 +1,108 @@
+/* claude-rtl-theme-v1 — Visual enhancements for Claude Code webview */
+
+/* ── Headings: color hierarchy ── */
+h1 {
+  color: #d97757 !important;        /* Claude orange */
+  border-bottom: 1px solid #d9775740;
+  padding-bottom: 0.2em;
+  margin-top: 1.2em !important;
+}
+h2 {
+  color: #4da6ff !important;        /* blue */
+  margin-top: 1em !important;
+}
+h3 {
+  color: #4caf7d !important;        /* green */
+  margin-top: 0.8em !important;
+}
+h4, h5, h6 {
+  color: #a78bfa !important;        /* purple */
+}
+
+/* ── Message bubbles ── */
+/* User message */
+[class*="human"] p,
+[class*="user-message"] p,
+[class*="HumanTurn"] p {
+  background: #1e3a5f18;
+  border-radius: 8px;
+  padding: 2px 6px;
+}
+
+/* ── Typography: better Hebrew reading ── */
+p, li, td, th, blockquote {
+  line-height: 1.75 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Hebrew-friendly font stack */
+body, p, li, h1, h2, h3, h4, h5, h6 {
+  font-family:
+    'Segoe UI',
+    'Arial Hebrew',
+    'David Libre',
+    'Noto Sans Hebrew',
+    Arial,
+    sans-serif !important;
+}
+
+/* ── Blockquote: accent bar ── */
+blockquote {
+  border-inline-start: 3px solid #d97757 !important;
+  background: #d9775708 !important;
+  border-radius: 0 6px 6px 0;
+  padding: 8px 14px !important;
+  margin: 8px 0 !important;
+  color: inherit !important;
+}
+
+/* ── Code: slightly warmer background ── */
+code:not(pre code) {
+  background: #2d2d2d !important;
+  border-radius: 4px !important;
+  padding: 1px 5px !important;
+  font-size: 0.88em !important;
+  color: #e8b96f !important;
+}
+
+/* ── Horizontal rule ── */
+hr {
+  border: none !important;
+  border-top: 1px solid #d9775740 !important;
+  margin: 16px 0 !important;
+}
+
+/* ── Table ── */
+table {
+  border-collapse: collapse !important;
+  width: 100%;
+}
+th {
+  background: #d9775715 !important;
+  color: #d97757 !important;
+  font-weight: 600 !important;
+}
+td, th {
+  border: 1px solid #ffffff15 !important;
+  padding: 6px 10px !important;
+}
+tr:nth-child(even) td {
+  background: #ffffff05 !important;
+}
+
+/* ── Strong / Bold: pop ── */
+strong, b {
+  color: #f0c070 !important;
+}
+
+/* ── Links ── */
+a {
+  color: #4da6ff !important;
+  text-decoration: underline;
+}
+
+/* ── Scrollbar (subtle) ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ffffff20; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #ffffff40; }

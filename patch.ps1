@@ -17,9 +17,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$RtlCss    = Join-Path $ScriptDir 'rtl.css'
-$Marker    = 'claude-rtl-payload-v1'
+$ScriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RtlCss     = Join-Path $ScriptDir 'rtl.css'
+$ThemeCss   = Join-Path $ScriptDir 'theme.css'
+$EnhanceJs  = Join-Path $ScriptDir 'enhance.js'
+$Marker     = 'claude-rtl-payload-v1'
 
 function Find-ExtensionDirs {
   $roots = @(
@@ -56,30 +58,65 @@ function Apply-Patch {
     Write-Host '[claude-rtl] ERROR: Claude Code not found. Install it from the marketplace first.' -ForegroundColor Red
     exit 1
   }
-  $rtlBlock = "`n/* $Marker */`n" + (Get-Content $RtlCss -Raw -Encoding UTF8) + "`n/* end-$Marker */`n"
+  # Build CSS block (rtl.css + theme.css)
+  $cssBlock = "`n/* $Marker */`n"
+  $cssBlock += Get-Content $RtlCss   -Raw -Encoding UTF8
+  if (Test-Path $ThemeCss) { $cssBlock += "`n" + (Get-Content $ThemeCss -Raw -Encoding UTF8) }
+  $cssBlock += "`n/* end-$Marker */`n"
+
+  # Build JS block (enhance.js)
+  $jsBlock = ''
+  if (Test-Path $EnhanceJs) {
+    $jsBlock = "`n/* $Marker */`n" + (Get-Content $EnhanceJs -Raw -Encoding UTF8) + "`n/* end-$Marker */`n"
+  }
+
   foreach ($dir in $dirs) {
     $css   = Join-Path $dir 'webview\index.css'
-    $bak   = $css + '.crtl-bak'
+    $js    = Join-Path $dir 'webview\index.js'
+    $bakCss = $css + '.crtl-bak'
+    $bakJs  = $js  + '.crtl-bak'
     $label = Split-Path $dir -Leaf
-    $content = Get-Content $css -Raw -Encoding UTF8
-    if ($content -match $Marker) { Write-Host "[claude-rtl] already patched: $label" -ForegroundColor Green; continue }
-    if (-not (Test-Path $bak)) { Copy-Item $css $bak; Write-Host "[claude-rtl] backed up : $label" -ForegroundColor DarkGray }
-    Set-Content -Path $css -Value ($content + $rtlBlock) -Encoding UTF8 -NoNewline
-    Write-Host "[claude-rtl] RTL applied: $label" -ForegroundColor Green
+
+    # Patch CSS
+    $cssSrc = Get-Content $css -Raw -Encoding UTF8
+    if ($cssSrc -match $Marker) {
+      Write-Host "[claude-rtl] CSS already patched: $label" -ForegroundColor Green
+    } else {
+      if (-not (Test-Path $bakCss)) { Copy-Item $css $bakCss; Write-Host "[claude-rtl] CSS backed up : $label" -ForegroundColor DarkGray }
+      Set-Content -Path $css -Value ($cssSrc + $cssBlock) -Encoding UTF8 -NoNewline
+      Write-Host "[claude-rtl] CSS applied   : $label" -ForegroundColor Green
+    }
+
+    # Patch JS
+    if ($jsBlock -and (Test-Path $js)) {
+      $jsSrc = Get-Content $js -Raw -Encoding UTF8
+      if ($jsSrc -match $Marker) {
+        Write-Host "[claude-rtl] JS  already patched: $label" -ForegroundColor Green
+      } else {
+        if (-not (Test-Path $bakJs)) { Copy-Item $js $bakJs; Write-Host "[claude-rtl] JS  backed up : $label" -ForegroundColor DarkGray }
+        Set-Content -Path $js -Value ($jsBlock + $jsSrc) -Encoding UTF8 -NoNewline
+        Write-Host "[claude-rtl] JS  applied   : $label" -ForegroundColor Green
+      }
+    }
   }
   Write-Host ''
-  Write-Host '[claude-rtl] Done! Now reload: Ctrl+Shift+P -> Developer: Reload Window' -ForegroundColor Cyan
+  Write-Host '[claude-rtl] Done! Reload: Ctrl+Shift+P -> Developer: Reload Window' -ForegroundColor Cyan
 }
 
 function Restore-Originals {
   $dirs = Find-ExtensionDirs
   foreach ($dir in $dirs) {
-    $css = Join-Path $dir 'webview\index.css'
-    $bak = $css + '.crtl-bak'
-    $label = Split-Path $dir -Leaf
-    if (Test-Path $bak) {
-      Copy-Item $bak $css -Force; Remove-Item $bak
-      Write-Host "[claude-rtl] restored: $label" -ForegroundColor Cyan
+    $label  = Split-Path $dir -Leaf
+    $css    = Join-Path $dir 'webview\index.css'
+    $js     = Join-Path $dir 'webview\index.js'
+    $bakCss = $css + '.crtl-bak'
+    $bakJs  = $js  + '.crtl-bak'
+    foreach ($pair in @(@($css, $bakCss), @($js, $bakJs))) {
+      $f = $pair[0]; $b = $pair[1]
+      if (Test-Path $b) {
+        Copy-Item $b $f -Force; Remove-Item $b
+        Write-Host "[claude-rtl] restored: $(Split-Path $f -Leaf) in $label" -ForegroundColor Cyan
+      }
     }
   }
   Write-Host '[claude-rtl] Done. Reload VS Code / Cursor.' -ForegroundColor Cyan
