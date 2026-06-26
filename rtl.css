@@ -1,0 +1,72 @@
+/* claude-rtl-payload-v1 — VS Code / Cursor webview patch
+ *
+ * The Claude Code webview uses CSS Modules (hashed class names that change every build),
+ * so we cannot anchor on container class names the way the browser userscript does.
+ * Instead we target LEAF block elements universally — safe because:
+ *   • unicode-bidi: plaintext  only touches glyph-ordering / text-align, not layout
+ *   • text-align: start        is already the natural default for block content
+ *   • pre/code are explicitly kept LTR so syntax never scrambles
+ *   • UI chrome (buttons, inputs, labels) lives in spans/divs, not p/li/td
+ *
+ * Applied by vscode/patch.ps1 (Windows) and vscode/patch.sh (macOS/Linux).
+ */
+
+/* ── Core: every leaf prose block self-determines direction via Unicode BiDi ── */
+p, li, h1, h2, h3, h4, h5, h6,
+blockquote, dt, dd, figcaption, caption, td, th {
+  unicode-bidi: plaintext !important;
+  text-align: start !important;
+}
+
+/* Long unbreakable LTR tokens (URLs, hashes) inside RTL must not overflow */
+p, li {
+  overflow-wrap: anywhere;
+}
+
+/* ── Code blocks stay LTR — RTL would scramble braces, indents, operators ── */
+pre, pre * {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+  text-align: left !important;
+}
+code {
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+}
+
+/* ── Chat input: self-determine immediately, no flicker ── */
+textarea {
+  direction: auto;
+  unicode-bidi: plaintext;
+}
+
+/* ── Explicit dir attributes win (set by the JS layer for lists/tables) ── */
+[dir="rtl"] { direction: rtl; }
+[dir="ltr"] { direction: ltr; }
+
+/* RTL blockquote: move bar and indent to the right side */
+blockquote[dir="rtl"] {
+  border-left-width: 0 !important;
+  border-right-width: 4px !important;
+  border-right-style: solid !important;
+  padding-left: 0 !important;
+  padding-right: 1rem !important;
+  margin-left: 0 !important;
+  margin-right: 0.5rem !important;
+}
+
+/* Nested RTL lists: indent from the right */
+ul ul[dir="rtl"], ol ul[dir="rtl"],
+ul ol[dir="rtl"], ol ol[dir="rtl"] {
+  padding-left: 0 !important;
+  padding-right: 2rem !important;
+}
+
+/* RTL table: flip column order */
+table[dir="rtl"] { direction: rtl; }
+
+/* Arrow mirroring (set by JS for → ← in RTL blocks) */
+[data-rtl-arrow] {
+  display: inline-block;
+  transform: scaleX(-1);
+}
