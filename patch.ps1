@@ -64,39 +64,19 @@ function Apply-Patch {
   if (Test-Path $ThemeCss) { $cssBlock += "`n" + (Get-Content $ThemeCss -Raw -Encoding UTF8) }
   $cssBlock += "`n/* end-$Marker */`n"
 
-  # Build JS block (enhance.js)
-  $jsBlock = ''
-  if (Test-Path $EnhanceJs) {
-    $jsBlock = "`n/* $Marker */`n" + (Get-Content $EnhanceJs -Raw -Encoding UTF8) + "`n/* end-$Marker */`n"
-  }
-
   foreach ($dir in $dirs) {
-    $css   = Join-Path $dir 'webview\index.css'
-    $js    = Join-Path $dir 'webview\index.js'
+    $css    = Join-Path $dir 'webview\index.css'
     $bakCss = $css + '.crtl-bak'
-    $bakJs  = $js  + '.crtl-bak'
-    $label = Split-Path $dir -Leaf
+    $label  = Split-Path $dir -Leaf
 
-    # Patch CSS
+    # Patch CSS only
     $cssSrc = Get-Content $css -Raw -Encoding UTF8
     if ($cssSrc -match $Marker) {
-      Write-Host "[claude-rtl] CSS already patched: $label" -ForegroundColor Green
+      Write-Host "[claude-rtl] Already patched: $label" -ForegroundColor Green
     } else {
       if (-not (Test-Path $bakCss)) { Copy-Item $css $bakCss; Write-Host "[claude-rtl] CSS backed up : $label" -ForegroundColor DarkGray }
       Set-Content -Path $css -Value ($cssSrc + $cssBlock) -Encoding UTF8 -NoNewline
       Write-Host "[claude-rtl] CSS applied   : $label" -ForegroundColor Green
-    }
-
-    # Patch JS
-    if ($jsBlock -and (Test-Path $js)) {
-      $jsSrc = Get-Content $js -Raw -Encoding UTF8
-      if ($jsSrc -match $Marker) {
-        Write-Host "[claude-rtl] JS  already patched: $label" -ForegroundColor Green
-      } else {
-        if (-not (Test-Path $bakJs)) { Copy-Item $js $bakJs; Write-Host "[claude-rtl] JS  backed up : $label" -ForegroundColor DarkGray }
-        Set-Content -Path $js -Value ($jsBlock + $jsSrc) -Encoding UTF8 -NoNewline
-        Write-Host "[claude-rtl] JS  applied   : $label" -ForegroundColor Green
-      }
     }
   }
   Write-Host ''
@@ -111,7 +91,7 @@ function Restore-Originals {
     $js     = Join-Path $dir 'webview\index.js'
     $bakCss = $css + '.crtl-bak'
     $bakJs  = $js  + '.crtl-bak'
-    foreach ($pair in @(@($css, $bakCss), @($js, $bakJs))) {
+    foreach ($pair in @(@($css, $bakCss))) {
       $f = $pair[0]; $b = $pair[1]
       if (Test-Path $b) {
         Copy-Item $b $f -Force; Remove-Item $b
